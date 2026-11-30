@@ -30,7 +30,7 @@ build; the port is just CPU-safety + the two unmaintained-dependency patches we 
 
 ```bash
 cd "<repo>/local"
-/usr/local/bin/python3.11 -m venv .venv && source .venv/bin/activate   # 3.11 arm64, NOT the 3.14 default
+/opt/homebrew/opt/python@3.11/bin/python3.11 -m venv .venv && source .venv/bin/activate   # 3.11 arm64, NOT the 3.14 default
 pip install -U pip setuptools wheel
 # CPU/MPS torch (default macOS wheels are already MPS-capable), + MICA's runtime deps
 pip install torch torchvision \
@@ -40,6 +40,8 @@ pip install torch torchvision \
 # chumpy last + WITHOUT build isolation: its setup.py does `import pip`, which fails under
 # pip's isolated build env. --no-build-isolation runs the build in this venv (pip present).
 pip install --no-build-isolation chumpy
+# Stage 2 (persona.py): the key file's encryption
+pip install cryptography argon2-cffi
 ```
 
 ## 2. Clone MICA and patch it
@@ -159,6 +161,10 @@ one-off runs. MPS is a nice-to-have, not the deliverable.
 
 ## Troubleshooting
 
+- **`.venv/bin/python: No such file or directory`** — the venv's Python was removed (the original
+  pointed at a python.org 3.11 in `/Library/Frameworks`, since deleted). Any CPython 3.11 arm64 can
+  host the existing site-packages: set `home`, `version` and `executable` in `.venv/pyvenv.cfg` to the
+  new interpreter and `ln -sfn /opt/homebrew/opt/python@3.11/bin/python3.11 .venv/bin/python3.11`.
 - **`ModuleNotFoundError: pytorch3d`** — shouldn't happen (inference path is clean), but if some
   transitively-imported module surprises us, it's import-only, not used: `mkdir -p
   MICA/pytorch3d_stub/pytorch3d && touch MICA/pytorch3d_stub/pytorch3d/__init__.py` and prepend
