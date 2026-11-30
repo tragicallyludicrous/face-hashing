@@ -24,7 +24,7 @@ cd local && python run.py -i in -o out      # out/<stem>/{arcface.npy, composed.
 
 - **Stage 1 — identity (MICA).** Photo → frozen ArcFace 512-d embedding → MICA → 300-d FLAME *shape* (identity). `arcface.npy` is the recognition vector (the Stage-2 key); the 300-d shape drives the mesh. Identity consistency on a small set: ArcFace AUC ~1.0 (ceiling) > MICA ~0.94 > DECA ~0.86 — MICA sits just under the ceiling, which is why it replaced DECA for identity.
 - **Stage 3 — reconstruct (SMIRK).** SMIRK reads the photo's expression/pose/jaw/eyelids; we swap MICA's shape into SMIRK's FLAME and decode → `composed.glb`: the identity wearing the photo's expression. SMIRK (CVPR'24, MIT) replaced DECA here for much better expressions.
-- **Stage 2 — the hash — is NOT built.** Today `composed.glb` uses the *raw* MICA shape (a faithful reconstruction). Stage 2 will mutate that 300-d shape vector before compose. `viewer/sliders.html` previews this: 300 live FLAME shape sliders + a deterministic, key-seeded "hash" offset.
+- **Stage 2 — the hash — partly built.** `local/arcface_hash.py` has the keyed ArcFace transforms (keymix v1, blend v2, whitened v3) used by `hash_shape.py` and the ComfyUI node; `local/persona.py` (2026-11-30) implements enrolment, the encrypted key file and the one-way v2 persona (`stage2-design.md` §5.1). `composed.glb` still uses the raw MICA shape.
 - **Stage 4 — photoreal + composite — is NOT built.** The only stage that may need a GPU (diffusion behind an API); everything else is local.
 
 ## Architecture (local, renderer-free)

@@ -46,3 +46,5 @@ __pycache__/
 .venv/
 *.zip
 Presentation/
+# identity key files (encrypted, but they hold a biometric centroid, a token and the persona secret)
+*.fhash

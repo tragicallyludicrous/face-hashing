@@ -1,6 +1,7 @@
 # Stage 2 design — the identity key file & the deterministic transform
 
-Status: **design, not yet implemented.** This is the authoritative plan for Stage 2 (the "hash"
+Status: **v2 of the transform and the key file are implemented in `local/persona.py` (2026-11-30); see §5.1.**
+The rest is still design. This is the authoritative plan for Stage 2 (the "hash"
 itself) and the deployment-topology shift that comes with it. Supersedes the Stage-2 sketch notes
 in `CONTEXT.md` / `face_hashing_research_report.md` where they conflict. Stage 1 (photo → MICA/DECA
 identity vector) is the input to everything below.
@@ -181,6 +182,36 @@ def transform(shape, key, strategy="flame_shape_offset_v1"):
 encryption** — it does not become cryptographic just because the *key file* around it is encrypted.
 Those are two separate layers: the file gets real crypto (§3.2); the face-mutation stays a keyed
 geometric move. Don't conflate them.
+
+### 5.1 v2 — keyed, one-way synthetic persona (`local/persona.py`, implemented 2026-11-30)
+
+Enrolment collapses the wobble into one key file per person, so the persona can come from a real
+cryptographic hash and the avalanche effect becomes the point: the same key file always gives the
+same face, and any change to what's hashed gives an unrelated one. The face itself is never hashed:
+it only decides who may unlock the key file.
+
+- **Enrol:** ArcFace embeddings `e_1..e_n` (unit length). Keep photo *i* if `cos(e_i, unit(Σ_{j≠i} e_j)) ≥ 0.60`
+  (leave-one-out, so a stray photo can't vouch for itself); `c = unit(mean of kept)`, used only by the
+  verify gate. Generate a random identity token `t` and a random secret `s` (32 bytes each, not
+  derived from the face). All three go in the key file, sealed with argon2id → AES-256-GCM (§3.2).
+- **Verify (1:1):** `cos(e, c) ≥ 0.64`. Measured on `local/out`: Zack's photos vs a centroid of his other
+  eight 0.644–0.817; his lookalike up to 0.628; the next person 0.533. The 0.35 in §3.1 let both
+  through. Nine photos is a tiny sample; re-measure.
+- **Seed:** `seed = HMAC-SHA256(s, "facehash-v2" ‖ 0x00 ‖ label ‖ 0x00 ‖ t)`. `label` names a persona, so one
+  person can hold several (§3.3). `c` is not an input: changing it with `t`, `s` and the label fixed
+  leaves the persona unchanged (asserted in `persona.py selftest`).
+- **Persona:** `HKDF-SHA256(seed, salt=∅, info="facehash-v2/flame-shape")` → 8 bytes per coefficient →
+  two uint32 → `u = (x + ½)/2³²` → Box–Muller → `z ~ N(0, 1)`; `β = clip(z, ±3)`, a 300-d FLAME shape for
+  `render_cond.py --shape`. With a synthetic-face basis, `e' = unit(μ + Vᵀ(σ ⊙ z'))` (info
+  `"facehash-v2/arcface"`) is the persona's embedding for InstantID; no basis exists yet.
+
+Unlike v1/keymix, the persona carries nothing from the face: it is a seeded draw from the face prior,
+selected by a random token the enrolled person holds, so it can't be inverted to the face and can't
+be recomputed from the face. Re-enrolling makes a new token, so a new persona (§6). No anonymity is
+guaranteed (hair, ears, glasses, body, background, the kept pose/expression). The blog's browser
+studio uses the same seed formula and expansion but, with no key file, puts SHA-256 of the shape on
+screen where `t` goes and `s = SHA-256(typed key)`, with an empty label: a demonstration of the
+avalanche effect on a face, not the enrolment design.
 
 ### Planned Stage-2 module surface (e.g. `local/face_hash.py`)
 
