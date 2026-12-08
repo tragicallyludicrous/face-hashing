@@ -12,8 +12,18 @@ there. The current pipeline is `flame_warp2.py`:
 3. **Swap** (HyperSwap 1a 256, identity weight 1.0): the inner face becomes the persona's ArcFace
    vector; the edit's facial hair and frames are pasted back.
 
-Every script uses a **throwaway test key** (hashes of fixed strings), not an enrolled `.fhash` file,
-and does not run the `persona.py --check` face gate.
+Personas come from `source.py`. By default it uses a **throwaway test key** (hashes of fixed
+strings, labels p2–p4, no face gate): tests 1–11 ran that way and wrote to the unsuffixed `work/`
+folders. With a real enrolment it uses **facehash v3** (`local/persona.py`, `stage2-design.md` §5.2):
+
+```bash
+export FACEHASH_KEYFILE=<face-hashing>/local/zack.fhash FACEHASH_KEY=<typed key> FACEHASH_PASSPHRASE=…
+export FACEHASH_LABELS=p1,p2,p3          # optional; one persona per label
+```
+
+Each photo must then pass the enrolment's face gate, using its Stage-1 embedding
+(`local/out/<stem>/<stem>_arcface.npy` from `local/run.py`); failing photos are skipped. Outputs go
+to `work/*_v3` folders and `work/flame_warp2_v3_sheet.jpg`.
 
 ## Layout
 

@@ -3,11 +3,10 @@
 1. Warp: thin-plate-spline field through the projected FLAME vertices (flame_geometry.py output),
    moving Zack's head outline to the persona's, held at zero on a ring around the head and the image
    border so the background stays put.
-2. Swap: inswapper_128 with the persona's buffalo_l vector (same seeds as test 4).
+2. Swap: inswapper_128 with the persona's buffalo_l vector (seeds from source.py).
 Scores every stage with buffalo_l and Arc2Face's arcface.onnx, and writes a contact sheet.
 """
 
-import hashlib
 import json
 import sys
 from pathlib import Path
@@ -21,15 +20,14 @@ from scipy.interpolate import RBFInterpolator
 
 from paths import LOCAL as FH
 sys.path.insert(0, str(FH))
-from persona import gaussians, persona_seed  # noqa: E402
+from persona import gaussians  # noqa: E402
+from source import SOURCE  # noqa: E402
 
-GEO = Path("work/flame")
-OUT = Path("work/flame_warp")
+GEO = Path(f"work/flame{SOURCE.suffix}")
+OUT = Path(f"work/flame_warp{SOURCE.suffix}")
 OUT.mkdir(parents=True, exist_ok=True)
-PHOTOS = ["zack-normal-03", "zack-normal-04", "zack-normal-09"]
-PERSONAS = ["p2", "p3", "p4"]
-SECRET = hashlib.sha256(b"facehash-test-secret").digest()
-TOKEN = hashlib.sha256(b"facehash-test-token").digest()
+PHOTOS = [ph for ph in ["zack-normal-03", "zack-normal-04", "zack-normal-09"] if SOURCE.gate(ph)[0]]  # gated photos only
+PERSONAS = SOURCE.labels
 unit = lambda v: v / np.linalg.norm(v, axis=-1, keepdims=True)  # noqa: E731
 
 
@@ -88,7 +86,7 @@ def swap(img, vec):
 
 b = np.load("work/inswapper/basis_buffalo.npz")
 mu, V, sigma = b["arr_0"], b["arr_1"], b["arr_2"]
-vecs = {p: unit(mu + (sigma * gaussians(persona_seed(SECRET, TOKEN, p), len(sigma), b"facehash-v2/arcface")) @ V) for p in PERSONAS}
+vecs = {p: unit(mu + (sigma * gaussians(SOURCE.seed(p), len(sigma), b"facehash-v2/arcface")) @ V) for p in PERSONAS}
 originals = {ph: cv2.imread(str(GEO / f"{ph}.png")) for ph in PHOTOS}
 zack_buf = unit(np.mean([emb(buf, i) for i in originals.values()], axis=0))
 zack_a2f = unit(np.mean([emb(a2f, i) for i in originals.values()], axis=0))
@@ -133,11 +131,11 @@ def main():
         d.text((LW + j * S + 6, 6), f"photo {ph[-1]} · {st}", fill="black", font=font)
     for r, p in enumerate(PERSONAS):
         y = TOP + r * S
-        d.text((8, y + S // 2 - 8), f"persona {p[1]}", fill="black", font=font)
+        d.text((8, y + S // 2 - 8), f"persona {p}", fill="black", font=font)
         for j, (ph, st) in enumerate(cols):
             im = originals[ph] if st == "original" else cv2.imread(str(OUT / f"{p}_{ph}_{st.replace('+', '_')}.jpg"))
             sheet.paste(Image.fromarray(cv2.cvtColor(im, cv2.COLOR_BGR2RGB)).crop(boxes[ph]).resize((S, S)), (LW + j * S, y))
-    sheet.save("work/flame_warp_sheet.jpg", quality=86)
+    sheet.save(f"work/flame_warp{SOURCE.suffix}_sheet.jpg", quality=86)
     print(sheet.size)
 
 

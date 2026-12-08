@@ -213,6 +213,24 @@ studio uses the same seed formula and expansion but, with no key file, puts SHA-
 screen where `t` goes and `s = SHA-256(typed key)`, with an empty label: a demonstration of the
 avalanche effect on a face, not the enrolment design.
 
+### 5.2 v3 — a keyed hash of the enrolled face (`local/persona.py --v3`, 2026-12-08)
+
+The project is an exploration of hashing, so v3 brings the face back as the hashed input, with
+enrolment still absorbing the wobble. Same key file as v2; only the seed changes:
+
+- **Seed:** `seed = HMAC-SHA256(SHA-256(typed key), "facehash-v3" ‖ 0x00 ‖ label ‖ 0x00 ‖ bytes(c))`, where
+  `bytes(c)` is the stored centroid's float32 little-endian bytes. It is read from the key file, never
+  recomputed, so the input is bit-exact on every machine.
+- **Gate:** mandatory (`--v3` refuses to run without `--check`): a photo must match `c` (`cos ≥ 0.64`)
+  before `c` is hashed, so the avalanche fires on enrolment, not on every photo.
+- **Expansion:** unchanged (HKDF infos `"facehash-v2/…"` name the parts, not the mode).
+- **Properties** (asserted in the selftest): re-enrolling the same photos gives the same persona;
+  one enrolment photo fewer (centroid cosine 0.996 to the original in the selftest) gives an
+  unrelated one; another typed key or label likewise.
+- **One-way, not unlinkable:** the output face reveals nothing about `c`, but anyone with the exact
+  enrolment photos, the code and the typed key can recompute the persona and link it to the person.
+  v2 doesn't have that property; v3 trades it for being a real hash of the face.
+
 ### Planned Stage-2 module surface (e.g. `local/face_hash.py`)
 
 ```

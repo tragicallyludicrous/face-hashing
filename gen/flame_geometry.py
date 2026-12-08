@@ -3,14 +3,15 @@
 For each photo: SMIRK fits FLAME (shape, expression, jaw, pose, camera). Project two meshes into the
 photo with that same expression, pose and camera:
   src = SMIRK's own shape for the photo (Zack's head as fitted)
-  dst = the facehash persona's FLAME shape (persona.persona_shape, test key, labels p2-p4)
+  dst = the facehash persona's FLAME shape (persona.persona_shape; seeds from source.py: the test key,
+        or a real enrolment with FACEHASH_KEYFILE)
 The 2D difference dst - src, at front-facing non-eyeball vertices, is how the persona's head outline
-differs from Zack's in this exact pose. Writes work/flame/<photo>_<persona>.npz for flame_warp.py.
+differs from Zack's in this exact pose. Writes work/flame<suffix>/<photo>_<persona>.npz for flame_warp.py.
+Photos that fail the enrolment's face gate are skipped.
 
     cd <data dir> && "<face-hashing>/local/.venv/bin/python" "<face-hashing>/gen/flame_geometry.py"
 """
 
-import hashlib
 import os
 import sys
 from pathlib import Path
@@ -26,20 +27,23 @@ os.chdir(FH)  # smirk_local resolves its SMIRK checkout and assets relative to l
 import render_cond as rc  # noqa: E402
 import smirk_local as smirk  # noqa: E402
 import torch  # noqa: E402
-from persona import persona_seed, persona_shape  # noqa: E402
+from persona import persona_shape  # noqa: E402
+from source import SOURCE  # noqa: E402
 
-OUT = DATA / "work/flame"
+OUT = DATA / f"work/flame{SOURCE.suffix}"
 OUT.mkdir(parents=True, exist_ok=True)
 PHOTOS = ["zack-normal-03", "zack-normal-04", "zack-normal-09"]
-PERSONAS = ["p2", "p3", "p4"]
-SECRET = hashlib.sha256(b"facehash-test-secret").digest()  # same throwaway test key as tests 1 and 4
-TOKEN = hashlib.sha256(b"facehash-test-token").digest()
 EYEBALLS = np.arange(3931, 5023)  # FLAME's two eyeball meshes: they only rotate, never reshape
 
 h = smirk.load(device="cpu")
 faces = rc._flame_faces(h)
 
+print(f"personas: {SOURCE.mode}, labels {SOURCE.labels}")
 for ph in PHOTOS:
+    ok, cos = SOURCE.gate(ph)
+    print(f"{ph}: gate {'pass' if ok else 'FAIL, skipped'}" + ("" if cos is None else f" (cosine {cos:.3f})"))
+    if not ok:
+        continue
     img = cv2.imread(str(FH / "in" / f"{ph}.jpeg"))
     s = 1536 / max(img.shape[:2])
     if s < 1:  # same sizing as the swap tests, so pixel coordinates line up
@@ -55,8 +59,8 @@ for ph in PHOTOS:
     keep = vn[:, 2] > 0.15  # facing the camera (FLAME's face looks down +z)
     keep[EYEBALLS] = False
     K = out["shape_params"].shape[1]
-    for p in PERSONAS:
-        shape = persona_shape(persona_seed(SECRET, TOKEN, p))[:K]
+    for p in SOURCE.labels:
+        shape = persona_shape(SOURCE.seed(p))[:K]
         o = dict(out)
         o["shape_params"] = torch.tensor(shape[None], device=h.device)
         xy_dst, _ = rc.project_to_image(rc._flame_verts(h, o), cam, tform)

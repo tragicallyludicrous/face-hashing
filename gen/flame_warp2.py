@@ -10,10 +10,10 @@ Per photo and persona:
   3. swap     HyperSwap 1a 256 (FaceFusion) with the persona's buffalo_l vector, identity weight 1.0
               (test 9); then the edit's facial hair and, if the persona wears glasses, its frames are
               composited back over the swap.
-Writes work/flame_warp2/, results.json and work/flame_warp2_sheet.jpg.
+Seeds and the face gate come from source.py (test key by default; a real v3 enrolment with
+FACEHASH_KEYFILE). Writes work/flame_warp2<suffix>/, results.json and work/flame_warp2<suffix>_sheet.jpg.
 """
 
-import hashlib
 import json
 import math
 import textwrap
@@ -32,16 +32,15 @@ import flame_warp as fw  # warp_field, models, emb, swap, persona vectors, origi
 from paths import LOCAL as FH, load_fal_key  # noqa: E402
 
 sys.path.insert(0, str(FH))
-from persona import gaussians, persona_seed  # noqa: E402
+from persona import gaussians  # noqa: E402
+from source import SOURCE  # noqa: E402
 
 load_fal_key()
 import fal_client  # noqa: E402
 
-OUT = Path("work/flame_warp2")
+OUT = Path(f"work/flame_warp2{SOURCE.suffix}")
 OUT.mkdir(parents=True, exist_ok=True)
 PHOTOS, PERSONAS = fw.PHOTOS, fw.PERSONAS
-SECRET = hashlib.sha256(b"facehash-test-secret").digest()
-TOKEN = hashlib.sha256(b"facehash-test-token").digest()
 STYLE_MENU = {  # hairstyle menu per presentation (see presentation()); "M" is the original menu, so masculine personas keep their hair
     "M": ["a short buzz cut", "short tightly curled hair", "a short side-parted cut", "medium-length wavy hair swept back",
           "shoulder-length straight hair", "a short textured crop with a fringe", "thick shaggy medium-length hair",
@@ -202,7 +201,7 @@ def presentation(p):
 def build_looks():
     looks = {}
     for p in PERSONAS:
-        s = persona_seed(SECRET, TOKEN, p)
+        s = SOURCE.seed(p)
         pres = presentation(p)
         looks[p] = {"presents": pres,
                     "hair": f"{choice(s, b'facehash-v2/hair-style', STYLE_MENU[pres])}, {choice(s, b'facehash-v2/hair-colour', COLOURS)}",
@@ -329,7 +328,7 @@ def main():
         box = (max(x0 - pad, 0), max(y0b - pad, 0), min(x1 + pad, Wimg), min(y1 + pad // 2, Himg))
         for r, p in enumerate(PERSONAS):
             y = y0 + TOP + r * S
-            d.text((8, y + 10), f"persona {p[1]}", fill="black", font=font)
+            d.text((8, y + 10), f"persona {p}", fill="black", font=font)
             d.multiline_text((8, y + 36), textwrap.fill(describe(p), 26), fill="#444", font=small)
             for j, st in enumerate(stages):
                 if st == "original":
@@ -341,7 +340,7 @@ def main():
                 tile = Image.fromarray(cv2.cvtColor(im, cv2.COLOR_BGR2RGB)).crop(box)
                 tile.thumbnail((S, S))
                 sheet.paste(tile, (LW + j * S + (S - tile.size[0]) // 2, y + (S - tile.size[1]) // 2))
-    sheet.save("work/flame_warp2_sheet.jpg", quality=86)
+    sheet.save(f"work/flame_warp2{SOURCE.suffix}_sheet.jpg", quality=86)
     print(sheet.size)
 
 
