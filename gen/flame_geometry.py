@@ -27,10 +27,13 @@ os.chdir(FH)  # smirk_local resolves its SMIRK checkout and assets relative to l
 import render_cond as rc  # noqa: E402
 import smirk_local as smirk  # noqa: E402
 import torch  # noqa: E402
-from persona import persona_shape  # noqa: E402
+from persona import SHAPE_INFO, gaussians, persona_shape  # noqa: E402
 from source import SOURCE  # noqa: E402
 
-OUT = DATA / f"work/flame{SOURCE.suffix}"
+# FACEHASH_SHAPE_SCALE > 1 (test_monsters.py): skip the ±3σ clip and stretch the draw off FLAME's
+# face prior, to see what the hash looks like without the "plausible head" step.
+SCALE = float(os.environ.get("FACEHASH_SHAPE_SCALE", "1"))
+OUT = DATA / f"work/flame{SOURCE.suffix}" if SCALE == 1 else DATA / f"work/flame{SOURCE.suffix}_x{SCALE:g}"
 OUT.mkdir(parents=True, exist_ok=True)
 PHOTOS = ["zack-normal-03", "zack-normal-04", "zack-normal-09"]
 EYEBALLS = np.arange(3931, 5023)  # FLAME's two eyeball meshes: they only rotate, never reshape
@@ -60,7 +63,8 @@ for ph in PHOTOS:
     keep[EYEBALLS] = False
     K = out["shape_params"].shape[1]
     for p in SOURCE.labels:
-        shape = persona_shape(SOURCE.seed(p))[:K]
+        seed = SOURCE.seed(p)
+        shape = (persona_shape(seed) if SCALE == 1 else (SCALE * gaussians(seed, 300, SHAPE_INFO)).astype(np.float32))[:K]
         o = dict(out)
         o["shape_params"] = torch.tensor(shape[None], device=h.device)
         xy_dst, _ = rc.project_to_image(rc._flame_verts(h, o), cam, tform)
