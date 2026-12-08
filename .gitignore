@@ -48,3 +48,10 @@ __pycache__/
 Presentation/
 # identity key files (encrypted, but they hold a biometric centroid, a token and the persona secret)
 *.fhash
+
+# gen/: the data directory (weights, outputs with crops of personal photos, upstream clones) lives
+# outside the repo; these catch it if it is ever placed under gen/
+gen/models/
+gen/work/
+gen/Arc2Face/
+gen/nullface/
