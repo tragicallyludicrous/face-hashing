@@ -109,12 +109,15 @@ for p in P:
 with ThreadPoolExecutor(6) as ex:
     out = dict(ex.map(run, jobs))
 
+# to_persona: the hashed identity vector the portrait was drawn from; to_portrait: the reference image NB3
+# actually saw (how faithfully it copied it); to_zack: Zack's average. All antelopev2.
+portrait = {p: emb(cv2.imread(str(REF / f"{REFSET}_{p}_s0.png"))) for p in P}
 rows = []
 for (ph, p, v), im in out.items():
     e = emb(im)
-    rows.append({"photo": ph, "persona": p, "variant": v,
-                 "to_persona": None if e is None else round(float(e @ ids[p]), 3),
-                 "to_zack": None if e is None else round(float(e @ zack), 3)})
+    score = lambda ref: None if e is None or ref is None else round(float(e @ ref), 3)  # noqa: E731
+    rows.append({"photo": ph, "persona": p, "variant": v, "to_persona": score(ids[p]),
+                 "to_portrait": score(portrait[p]), "to_zack": score(zack)})
     print(rows[-1], flush=True)
 json.dump(rows, open(OUT / "results.json", "w"), indent=1)
 

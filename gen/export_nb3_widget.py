@@ -53,7 +53,8 @@ for refset, src in [("manifold", Path(f"work/nb3_person{SOURCE.suffix}")), ("nai
     for p in SOURCE.labels:
         ref = cv2.imread(f"work/naive_arc2face{SOURCE.suffix}/{refset}_{p}_s0.png")
         cv2.imwrite(str(out / f"ref_{p}.jpg"), cv2.resize(ref, (256, 256), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 84])
-    scores[refset] = {f"{r['photo'][-2:]}_{r['persona']}": {"persona": r["to_persona"], "me": r["to_zack"]}
+    scores[refset] = {f"{r['photo'][-2:]}_{r['persona']}": {"portrait": r["to_portrait"], "persona": r["to_persona"],
+                                                            "me": r["to_zack"]}
                       for r in rows if r["variant"] == "masked"}
 json.dump({"photos": [ph[-2:] for ph in PHOTOS], "personas": list(SOURCE.labels), "scores": scores},
           open(DATA / "nb3.json", "w"), indent=1)
