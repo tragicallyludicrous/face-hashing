@@ -1,57 +1,11 @@
-# Generated meshes (derive from personal photos) — top-level and nested under viewer/models/
-viewer/models/*.glb
-viewer/models/**/*.glb
+# model weights and the fitted basis (python -m facehash setup / basis)
+models/
+# results: photos of real people and their replacements
+out/
+# key files: encrypted, but they hold a face embedding
+*.fhash
 
-# macOS Google Drive bookmark (machine-specific alias; legacy Colab handoff)
-Drive Folder
-
-# Claude Code local settings
-.claude/settings.local.json
-
-# Local Mac-native pipeline — generated (model checkouts, run I/O, scratch).
-# Keep local/*.py and local/README.md tracked.
-local/MICA/
-local/smirk/
-local/in/
-local/out*/
-# scraped celebrity faces + review sheets/grids (copyrighted; tools/fetch_faces.py)
-local/fetch*/
-# downloaded synthetic faces (SFHQ; bulk data, no real identity — keep out of git)
-local/synthetic_faces/
-# bridge conditioning maps (depth/mask/normal) — derive from personal/copyrighted photos
-local/bridge_test/
-local/arcface_tmp/
-local/temp.py
-
-# Generated inspection figures/JSON (derive from personal photos -> keep local)
-tools/figures/
-
-# arcface hash corpora/galleries (per-face embeddings -> keep local). The fitted whitening
-# *basis* (aggregate stats only, from synthetic faces) is fine to commit if you want.
-*gallery*.npz
-*gallery*.npy
-*corpus*.npz
-*corpus*.npy
-
-# FLAME shape basis exported for viewer/sliders.html — registration-gated, non-commercial license
-viewer/flame/
-
-# Generated ComfyUI render outputs (derive from personal photos -> keep local)
-comfy/output/
-
-# Junk / Python
-.DS_Store
 __pycache__/
 *.pyc
 .venv/
-*.zip
-Presentation/
-# identity key files (encrypted, but they hold a biometric centroid, a token and the persona secret)
-*.fhash
-
-# gen/: the data directory (weights, outputs with crops of personal photos, upstream clones) lives
-# outside the repo; these catch it if it is ever placed under gen/
-gen/models/
-gen/work/
-gen/Arc2Face/
-gen/nullface/
+.DS_Store
