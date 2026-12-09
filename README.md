@@ -102,3 +102,8 @@ scored 0.67–0.83 against their own enrollment and other people's photos at mos
 
 The `main` branch holds the full research history: an earlier ComfyUI and SDXL pipeline, a
 FLAME-head warp with an inner-face swap (HyperSwap), and the tests behind each decision here.
+
+## License
+
+The code is MIT ([LICENSE](LICENSE)). The models it downloads are not covered by it and have their
+own terms; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
